@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1">
+      <stop offset="0" stop-color="#0ea5a4"/>
+      <stop offset="1" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="transparent"/>
+  <g transform="translate(40,40)">
+    <ellipse cx="320" cy="180" rx="280" ry="120" fill="url(#g)" opacity="0.12"/>
+    <g transform="translate(120,20)">
+      <rect x="0" y="0" rx="12" width="380" height="160" fill="#fff" stroke="#e6f4f3"/>
+      <text x="20" y="40" font-size="20" font-family="Cairo, Tajawal, Arial" fill="#0b5560">أرسل رسائل SMS بسرعة وأمان</text>
+      <text x="20" y="70" font-size="14" font-family="Cairo, Tajawal, Arial" fill="#166e6a" opacity="0.9">تكامل مباشر مع مزود SMS عبر API — الحماية عبر خادم الوسيط</text>
+    </g>
+  </g>
+</svg>

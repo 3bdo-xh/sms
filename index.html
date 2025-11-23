@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>منصة SMS — تطبيق إرسال الرسائل</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <!-- خطوط عربية -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Tajawal:wght@300;400;700&display=swap" rel="stylesheet">
+
+  <meta name="theme-color" content="#0ea5a4" />
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="منصة SMS">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="/assets/icon-192.png">
+
+  <style>
+    body{font-family:'Cairo','Tajawal',sans-serif;background:linear-gradient(180deg,#f8fafc,#ffffff);}
+    input, select, button, textarea { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-5xl mx-auto shadow-xl rounded-2xl overflow-hidden bg-white">
+    <div class="md:flex">
+      <!-- Left: hero / sidebar -->
+      <div class="md:w-1/3 bg-gradient-to-b from-teal-600 to-teal-500 text-white p-6 flex flex-col gap-6">
+        <div class="flex items-center gap-3">
+          <img src="/assets/logo.svg" class="w-12 h-12" alt="logo"/>
+          <div>
+            <h1 class="font-bold text-xl">منصة SMS</h1>
+            <p class="text-sm opacity-90">تطبيق إرسال الرسائل النصية</p>
+          </div>
+        </div>
+
+        <div class="flex-1">
+          <img src="/assets/hero.svg" alt="hero" class="w-full mt-2 rounded-md bg-white/0"/>
+        </div>
+
+        <div class="text-xs opacity-90">
+          <p>المفتاح مخفي على الخادم — أمان الإنتاج مُوصى به باستخدام متغيرات بيئة.</p>
+          <p class="mt-2">لتثبيت على iOS: افتح في Safari → مشاركة → "إضافة إلى الشاشة الرئيسية".</p>
+        </div>
+      </div>
+
+      <!-- Right: app -->
+      <main class="md:w-2/3 p-6">
+        <div id="auth-area" class="mb-4"></div>
+
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-2xl font-bold">لوحة التحكم</h2>
+            <p class="text-sm opacity-80">أرسل خدمات SMS وتابع الطلبات</p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm opacity-70">سعر الصرف: <span id="exchange-display">1 $ = 11 LYD</span></p>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-4 mb-6">
+          <div class="p-4 border rounded">
+            <p class="text-xs opacity-80">الرصيد المتاح</p>
+            <p class="text-2xl font-bold" id="balance-lyd">0 LYD</p>
+            <p class="text-sm opacity-70 mt-1">يمكن شحن الرصيد لاحقًا</p>
+          </div>
+
+          <div class="p-4 border rounded md:col-span-2">
+            <p class="text-xs opacity-80">طلب خدمة SMS</p>
+            <div class="mt-3 grid md:grid-cols-3 gap-3 items-end">
+              <div>
+                <label class="text-xs">الخدمة</label>
+                <select id="service-select" class="w-full p-2 border rounded"></select>
+              </div>
+
+              <div>
+                <label class="text-xs">رقم المستلم أو رابط</label>
+                <input id="target-number" class="w-full p-2 border rounded" placeholder="مثال: 0928xxxxxx أو رابط" />
+              </div>
+
+              <div>
+                <label class="text-xs">الكمية</label>
+                <input id="quantity" type="number" min="1" value="1" class="w-full p-2 border rounded" />
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center gap-3">
+              <button id="place-order" class="px-4 py-2 bg-teal-600 text-white rounded">طلب الآن</button>
+              <button id="estimate-price" class="px-3 py-2 border rounded">حساب السعر</button>
+              <div id="order-status" class="text-sm text-teal-700"></div>
+            </div>
+
+            <div class="mt-3">
+              <p class="text-xs opacity-80">سعر الوحدة (LYD): <span id="unit-price-lyd">-</span></p>
+              <p class="text-xs opacity-80">السعر الإجمالي (LYD): <span id="total-price-lyd">-</span></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-6">
+          <h3 class="font-semibold mb-2">الطلبات الأخيرة</h3>
+          <div id="recent-orders" class="space-y-3"></div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="p-4 border rounded">
+            <h3 class="font-semibold mb-2">الإعدادات — خدمات</h3>
+            <div class="space-y-2">
+              <button id="fetch-services" class="px-3 py-2 border rounded w-full">جلب الخدمات من المزود</button>
+              <div class="mt-2">
+                <input id="service-search-id" placeholder="أضف خدمة عبر ID" class="p-2 border rounded w-full" />
+                <button id="add-service-by-id" class="mt-2 px-3 py-2 bg-teal-600 text-white rounded w-full">أضف الخدمة</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 border rounded">
+            <h3 class="font-semibold mb-2">الخدمات المسموح بها على الموقع</h3>
+            <div id="allowed-services-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    /* تطبيق بسيط - حفظ محلي (localStorage) - لا يوجد وضع تجريبي */
+    function genId(){return 'id-'+Math.random().toString(36).slice(2,9);}
+    function loadState(){ const s=localStorage.getItem('sms_state_prod'); if(!s){ const init={users:[], currentUser:null, exchangeRate:11, allowedServices:[], cachedServices:[], orders:[]}; localStorage.setItem('sms_state_prod',JSON.stringify(init)); return init;} return JSON.parse(s);}
+    function saveState(s){ localStorage.setItem('sms_state_prod',JSON.stringify(s)); }
+    let state = loadState();
+
+    // عناصر DOM
+    const authArea = document.getElementById('auth-area');
+    const fetchServicesBtn = document.getElementById('fetch-services');
+    const addServiceByIdBtn = document.getElementById('add-service-by-id');
+    const serviceSearchInput = document.getElementById('service-search-id');
+    const serviceSelect = document.getElementById('service-select');
+    const allowedServicesList = document.getElementById('allowed-services-list');
+    const exchangeDisplay = document.getElementById('exchange-display');
+    const balanceEl = document.getElementById('balance-lyd');
+    const recentOrdersEl = document.getElementById('recent-orders');
+    const estimateBtn = document.getElementById('estimate-price');
+    const placeOrderBtn = document.getElementById('place-order');
+    const unitPriceEl = document.getElementById('unit-price-lyd');
+    const totalPriceEl = document.getElementById('total-price-lyd');
+    const targetInput = document.getElementById('target-number');
+    const qtyInput = document.getElementById('quantity');
+
+    // عرض مصغر لنظام تسجيل/دخول محلي
+    function renderAuth(){
+      authArea.innerHTML = '';
+      if(state.currentUser){
+        const node = document.createElement('div');
+        node.innerHTML = `<div class="p-3 bg-white/10 rounded"><p class="text-xs opacity-90">المستخدم</p><p class="text-lg font-bold">${escapeHtml(state.currentUser.phone)}</p></div>
+        <div class="grid gap-2"><button id="btn-profile" class="px-3 py-2 border rounded">ملفي</button><button id="logout" class="px-3 py-2 bg-white text-teal-700 rounded font-semibold">خروج</button></div>`;
+        authArea.appendChild(node);
+        document.getElementById('logout').addEventListener('click', ()=>{ state.currentUser = null; saveState(state); renderAll(); });
+        document.getElementById('btn-profile').addEventListener('click', ()=> alert('صفحة الملف قيد الإعداد'));
+      } else {
+        const node = document.createElement('div');
+        node.innerHTML = `<div class="p-3 bg-white/10 rounded"><p class="text-xs opacity-90">سجل دخول أو أنشئ حساب جديد</p></div><div class="grid gap-2"><button id="btn-open-auth" class="px-4 py-2 bg-white text-teal-700 rounded-md font-semibold">تسجيل / دخول</button></div>`;
+        authArea.appendChild(node);
+        document.getElementById('btn-open-auth').addEventListener('click', openAuthModal);
+      }
+    }
+
+    function openAuthModal(){
+      const phone = prompt('رقم الهاتف'); if(!phone) return;
+      const pass = prompt('كلمة المرور'); if(!pass) return;
+      let user = state.users.find(u=>u.phone===phone);
+      if(!user){ user = { id: genId(), phone, pass, balanceLYD: 0 }; state.users.push(user); }
+      if(user.pass !== pass){ return alert('كلمة المرور غير صحيحة'); }
+      state.currentUser = { phone };
+      saveState(state);
+      renderAll();
+      alert('تم تسجيل الدخول');
+    }
+
+    // جلب الخدمات من المزود عبر /api/send?action=services
+    async function fetchServicesFromAPI(){
+      try{
+        const res = await fetch('/api/send', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action: 'services' }) });
+        const data = await res.json();
+        let services = [];
+        if(Array.isArray(data)) services = data;
+        else if(data && data.services) services = data.services;
+        else if(data && data.data) services = data.data;
+        else if(data && data.result) services = data.result;
+        state.cachedServices = services;
+        saveState(state);
+        alert('جلب الخدمات تم — عدد: ' + services.length);
+        renderCachedServices();
+      }catch(err){
+        console.error(err);
+        alert('فشل جلب الخدمات — تحقق من الخادم أو المفتاح');
+      }
+    }
+    fetchServicesBtn.addEventListener('click', fetchServicesFromAPI);
+
+    function renderCachedServices(){
+      const container = document.createElement('div');
+      container.className = 'space-y-2 mt-3';
+      state.cachedServices.slice(0,80).forEach(s=>{
+        const id = s.service || s.id || (s[0]||'');
+        const name = s.name || s.title || s.service || JSON.stringify(s);
+        const price_usd = s.rate || s.price || s.price_usd || s.cost || 0;
+        const div = document.createElement('div');
+        div.className = 'p-2 border rounded flex items-center justify-between';
+        div.innerHTML = `<div><div class="font-semibold">${escapeHtml(name)}</div><div class="text-xs opacity-80">ID: ${escapeHtml(String(id))} • ${price_usd} $</div></div>
+          <div><button class="px-2 py-1 border rounded add-to-site" data-id="${escapeHtml(String(id))}" data-price="${price_usd}" data-name="${escapeHtml(name)}">أضف</button></div>`;
+        container.appendChild(div);
+      });
+      const existing = document.querySelector('#cached-services-display'); if(existing) existing.remove();
+      container.id = 'cached-services-display';
+      fetchServicesBtn.insertAdjacentElement('afterend', container);
+
+      document.querySelectorAll('.add-to-site').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const id = e.target.dataset.id;
+          const price = parseFloat(e.target.dataset.price) || 0;
+          const name = e.target.dataset.name || id;
+          if(!state.allowedServices.find(x=>x.api_id==id)){
+            state.allowedServices.push({ id: genId(), api_id: id, name, price_usd: price });
+            saveState(state); renderAllowedServices(); refreshServiceSelect();
+            alert('أضيفت الخدمة للموقع');
+          } else alert('الخدمة موجودة بالفعل');
+        });
+      });
+    }
+
+    addServiceByIdBtn.addEventListener('click', ()=>{
+      const sid = serviceSearchInput.value.trim();
+      if(!sid) return alert('أدخل ID');
+      const found = state.cachedServices.find(s=> String(s.service||s.id||'') === sid);
+      if(found){
+        const price = found.rate || found.price || found.price_usd || 0;
+        if(!state.allowedServices.find(x=>x.api_id==sid)){
+          state.allowedServices.push({ id:genId(), api_id: sid, name: found.name||found.title||sid, price_usd: price });
+          saveState(state); renderAllowedServices(); refreshServiceSelect(); alert('أضيفت الخدمة من الكاش');
+          return;
+        } else return alert('الخدمة موجودة بالفعل');
+      }
+      state.allowedServices.push({ id:genId(), api_id: sid, name: 'Service ' + sid, price_usd: 0 });
+      saveState(state); renderAllowedServices(); refreshServiceSelect(); alert('أضيفت الخدمة بالـ ID');
+    });
+
+    function renderAllowedServices(){
+      allowedServicesList.innerHTML = '';
+      if(state.allowedServices.length===0) allowedServicesList.innerHTML = '<div class="text-sm opacity-70">لا توجد خدمات مضافة للموقع.</div>';
+      state.allowedServices.forEach(s=>{
+        const div = document.createElement('div');
+        div.className = 'p-2 border rounded flex items-center justify-between';
+        div.innerHTML = `<div><div class="font-semibold">${escapeHtml(s.name)}</div><div class="text-xs opacity-80">API ID: ${escapeHtml(String(s.api_id))} • ${s.price_usd} $</div></div>
+          <div class="flex gap-2"><button class="px-2 py-1 border rounded edit-service" data-id="${s.id}">تعديل</button><button class="px-2 py-1 border rounded del-service" data-id="${s.id}">حذف</button></div>`;
+        allowedServicesList.appendChild(div);
+      });
+      document.querySelectorAll('.del-service').forEach(b=>b.addEventListener('click', e=>{ const id=e.target.dataset.id; state.allowedServices = state.allowedServices.filter(x=>x.id!==id); saveState(state); renderAllowedServices(); refreshServiceSelect(); }));
+      document.querySelectorAll('.edit-service').forEach(b=>b.addEventListener('click', e=>{ const id=e.target.dataset.id; const svc = state.allowedServices.find(x=>x.id===id); const newName = prompt('اسم الخدمة', svc.name); if(newName!==null) svc.name=newName; const newPrice = prompt('سعر الوحدة (دولار)', svc.price_usd); if(newPrice!==null) svc.price_usd=parseFloat(newPrice)||0; saveState(state); renderAllowedServices(); refreshServiceSelect(); }));
+    }
+
+    function refreshServiceSelect(){
+      serviceSelect.innerHTML = '';
+      state.allowedServices.forEach(s=>{
+        const opt = document.createElement('option'); opt.value = s.api_id; opt.textContent = s.name + ' — ' + s.price_usd + ' $';
+        serviceSelect.appendChild(opt);
+      });
+    }
+
+    // estimate & place order
+    document.getElementById('estimate-price').addEventListener('click', ()=>{
+      const svcApiId = serviceSelect.value;
+      const svc = state.allowedServices.find(s=>String(s.api_id)===String(svcApiId));
+      const qty = parseInt(qtyInput.value)||1;
+      if(!svc) return alert('اختر خدمة');
+      const unit = usdToLyd(svc.price_usd, state.exchangeRate);
+      const total = +(unit * qty).toFixed(3);
+      unitPriceEl.textContent = unit + ' LYD';
+      totalPriceEl.textContent = total + ' LYD';
+    });
+
+    placeOrderBtn.addEventListener('click', async ()=>{
+      if(!state.currentUser) return alert('سجّل الدخول أولاً');
+      const svcApiId = serviceSelect.value;
+      const svc = state.allowedServices.find(s=>String(s.api_id)===String(svcApiId));
+      const qty = parseInt(qtyInput.value)||1;
+      const target = targetInput.value.trim();
+      if(!svc || !target) return alert('تأكد من اختيار الخدمة وإدخال رقم المستلم');
+
+      const unit = usdToLyd(svc.price_usd, state.exchangeRate);
+      const total = +(unit * qty).toFixed(3);
+
+      const user = state.users.find(u=>u.phone===state.currentUser.phone);
+      if(!user) return alert('المستخدم غير موجود');
+      if((user.balanceLYD||0) < total) return alert('الرصيد غير كافٍ');
+
+      const order = { id: genId(), timestamp:new Date().toISOString(), service:svc, qty, target, totalLyd:total, status:'pending', apiResponse:null, user:state.currentUser.phone };
+      state.orders.unshift(order);
+      user.balanceLYD = +( (user.balanceLYD||0) - total ).toFixed(3);
+      saveState(state); renderAll();
+
+      try{
+        const payload = { action: 'add', service: svc.api_id, link: target, quantity: qty };
+        const res = await fetch('/api/send', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        order.apiResponse = data;
+        order.status = (res.ok && (data && (data.order || data.id || data.status))) ? 'success' : 'failed';
+        if(order.status==='failed'){ user.balanceLYD = +(user.balanceLYD + total).toFixed(3); }
+        saveState(state); renderAll();
+        alert(order.status==='success' ? 'تم إرسال الطلب بنجاح' : 'فشل إرسال الطلب');
+      }catch(err){
+        console.error(err);
+        order.status='failed';
+        user.balanceLYD = +(user.balanceLYD + total).toFixed(3);
+        order.apiResponse = { error: err.message };
+        saveState(state); renderAll();
+        alert('خطأ أثناء الإرسال');
+      }
+    });
+
+    // utilities
+    function usdToLyd(usd, rate){ return +(Number(usd) * Number(rate)); }
+    function escapeHtml(str){ if(!str && str!==0) return ''; return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    function renderRecent(){ recentOrdersEl.innerHTML=''; state.orders.slice(0,6).forEach(o=>{ const d=document.createElement('div'); d.className='p-3 border rounded flex items-center justify-between'; d.innerHTML=`<div><div class="font-semibold">${escapeHtml(o.service.name)} × ${o.qty}</div><div class="text-xs opacity-80">${new Date(o.timestamp).toLocaleString()}</div></div><div class="text-right"><div class="font-medium">${o.totalLyd} LYD</div><div class="text-xs ${o.status==='success'?'text-green-600':o.status==='failed'?'text-red-600':'text-yellow-600'}">${o.status}</div></div>`; recentOrdersEl.appendChild(d); }); }
+
+    function renderAll(){
+      renderAuth();
+      renderAllowedServices();
+      refreshServiceSelect();
+      renderRecent();
+      exchangeDisplay.textContent = '1 $ = ' + state.exchangeRate + ' LYD';
+      balanceEl.textContent = (state.currentUser ? (state.users.find(u=>u.phone===state.currentUser.phone)?.balanceLYD||0) : 0) + ' LYD';
+    }
+    renderAll();
+
+    // register service worker
+    if('serviceWorker' in navigator){ navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('SW failed', e)); }
+  </script>
+
+</body>
+</html>
